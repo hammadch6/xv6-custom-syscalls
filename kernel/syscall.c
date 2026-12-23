@@ -101,6 +101,16 @@ extern uint64 sys_unlink(void);
 extern uint64 sys_link(void);
 extern uint64 sys_mkdir(void);
 extern uint64 sys_close(void);
+//
+extern uint64 sys_getppid(void);
+extern uint64 sys_getnumprocs(void);
+extern uint64 sys_getsyscallcount(void);
+extern uint64 sys_getfreemem(void);
+
+extern uint64 sys_getticks(void);
+extern uint64 sys_getexitcount(void);
+extern uint64 sys_getprocinfo(void);
+extern uint64 sys_setpriority(void);
 
 // An array mapping syscall numbers from syscall.h
 // to the function that handles the system call.
@@ -126,6 +136,14 @@ static uint64 (*syscalls[])(void) = {
 [SYS_link]    sys_link,
 [SYS_mkdir]   sys_mkdir,
 [SYS_close]   sys_close,
+[SYS_getppid]         sys_getppid,
+[SYS_getnumprocs]     sys_getnumprocs,
+[SYS_getsyscallcount] sys_getsyscallcount,
+[SYS_getfreemem]      sys_getfreemem,
+[SYS_getticks]        sys_getticks,
+[SYS_getexitcount]    sys_getexitcount,
+[SYS_getprocinfo]     sys_getprocinfo,
+[SYS_setpriority]     sys_setpriority,
 };
 
 void
@@ -137,6 +155,7 @@ syscall(void)
   num = p->trapframe->a7;
   if(num > 0 && num < NELEM(syscalls) && syscalls[num]) {
     // Use num to lookup the system call function for num, call it,
+    p->syscall_count++;
     // and store its return value in p->trapframe->a0
     p->trapframe->a0 = syscalls[num]();
   } else {

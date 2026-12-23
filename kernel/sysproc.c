@@ -5,6 +5,7 @@
 #include "memlayout.h"
 #include "spinlock.h"
 #include "proc.h"
+#include "pinfo.h"
 
 uint64
 sys_exit(void)
@@ -88,4 +89,126 @@ sys_uptime(void)
   xticks = ticks;
   release(&tickslock);
   return xticks;
+}
+
+extern struct proc proc[NPROC];
+
+uint64
+sys_getppid(void)
+{
+  struct proc *p = myproc();
+  if(p->parent)
+    return p->parent->pid;
+  return 0;
+}
+
+uint64
+sys_getnumprocs(void)
+{
+  struct proc *p;
+  int count = 0;
+  for(p = proc; p < &proc[NPROC]; p++){
+    acquire(&p->lock);
+    if(p->state != UNUSED)
+      count++;
+    release(&p->lock);
+  }
+  return count;
+}
+
+uint64
+sys_getsyscallcount(void)
+{
+  int pid;
+  struct proc *p;
+  argint(0, &pid);
+  for(p = proc; p < &proc[NPROC]; p++){
+    acquire(&p->lock);
+    if(p->pid == pid && p->state != UNUSED){
+      int cnt = p->syscall_count;
+      release(&p->lock);
+      return cnt;
+    }
+    release(&p->lock);
+  }
+  return -1;
+}
+
+uint64
+sys_getfreemem(void)
+{
+  return freemem_bytes();
+}
+
+extern int exit_count;
+
+uint64
+sys_getticks(void)
+{
+  uint xticks;
+  acquire(&tickslock);
+  xticks = ticks;
+  release(&tickslock);
+  return xticks;
+}
+
+uint64
+sys_getexitcount(void)
+{
+  return exit_count;
+}
+
+uint64
+sys_getprocinfo(void)
+{
+  int pid;
+  uint64 addr;
+  struct proc *p;
+  struct pinfo info;
+
+  argint(0, &pid);
+  argaddr(1, &addr);
+
+  for(p = proc; p < &proc[NPROC]; p++){
+    acquire(&p->lock);
+    if(p->pid == pid && p->state != UNUSED){
+      info.pid = p->pid;
+      info.ppid = p->parent ? p->parent->pid : 0;
+      info.state = p->state;
+      info.priority = p->priority;
+      info.sz = p->sz;
+      info.syscall_count = p->syscall_count;
+      safestrcpy(info.name, p->name, sizeof(info.name));
+      release(&p->lock);
+
+      if(copyout(myproc()->pagetable, addr, (char *)&info, sizeof(info)) < 0)
+        return -1;
+      return 0;
+    }
+    release(&p->lock);
+  }
+  return -1;
+}
+
+uint64
+sys_setpriority(void)
+{
+  int pid, prio;
+  struct proc *p;
+
+  argint(0, &pid);
+  argint(1, &prio);
+  if(prio < 1)
+    prio = 1;
+
+  for(p = proc; p < &proc[NPROC]; p++){
+    acquire(&p->lock);
+    if(p->pid == pid && p->state != UNUSED){
+      p->priority = prio;
+      release(&p->lock);
+      return 0;
+    }
+    release(&p->lock);
+  }
+  return -1;
 }

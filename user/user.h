@@ -1,5 +1,7 @@
 struct stat;
 
+struct pinfo;
+
 // system calls
 int fork(void);
 int exit(int) __attribute__((noreturn));
@@ -22,6 +24,16 @@ int getpid(void);
 char* sbrk(int);
 int sleep(int);
 int uptime(void);
+//
+int getppid(void);
+int getnumprocs(void);
+int getsyscallcount(int);
+int getfreemem(void);
+//
+int getticks(void);
+int getexitcount(void);
+int getprocinfo(int, struct pinfo*);
+int setpriority(int, int);
 
 // ulib.c
 int stat(const char*, struct stat*);

@@ -20,3 +20,11 @@
 #define SYS_link   19
 #define SYS_mkdir  20
 #define SYS_close  21
+#define SYS_getppid          22
+#define SYS_getnumprocs      23
+#define SYS_getsyscallcount  24
+#define SYS_getfreemem       25
+#define SYS_getticks         26
+#define SYS_getexitcount     27
+#define SYS_getprocinfo      28
+#define SYS_setpriority      29
